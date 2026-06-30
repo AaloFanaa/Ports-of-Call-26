@@ -1,0 +1,122 @@
+services:
+    traefik:
+        image: traefik:latest
+        container_name: poc26-traefik
+        command:
+            - '--api.insecure=true'
+            - '--providers.docker=true'
+            - '--providers.docker.exposedbydefault=false'
+            - '--entrypoints.web.address=:80'
+            - '--log.level=DEBUG' # Find out what traefik is doing
+        ports:
+            - '80:80'
+            - '8082:8080' # Traefik Dashboard
+        volumes:
+            - '/var/run/docker.sock:/var/run/docker.sock:ro'
+        networks:
+            - poc26-network
+
+    db:
+        image: postgres:16
+        container_name: poc26-postgres
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: poc26
+            POSTGRES_USER: poc26
+            POSTGRES_PASSWORD: poc26
+        ports:
+            - '5432:5432'
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+            - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+        networks:
+            - poc26-network
+
+    backend:
+        image: ${APP_IMAGE_REPO:-localhost:5000/backend-repository}:${APP_IMAGE_TAG:-latest}
+        container_name: poc26-app
+        restart: unless-stopped
+        depends_on:
+            - db
+        environment:
+            SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/poc26
+            SPRING_DATASOURCE_USERNAME: poc26
+            SPRING_DATASOURCE_PASSWORD: poc26
+            SPRING_JPA_HIBERNATE_DDL_AUTO: update
+            SCHIFFSBOERSE_API_BASE_URL: http://schiffsboerse:8083
+        networks:
+            - poc26-network
+        labels:
+            - 'traefik.enable=true'
+            - 'traefik.http.routers.backend.rule=PathPrefix(`/api`) || PathPrefix(`/ws`) || PathPrefix(`/v3/api-docs`) || PathPrefix(`/springwolf`)'
+            - 'traefik.http.routers.backend.entrypoints=web'
+            - 'traefik.http.services.backend.loadbalancer.server.port=8080'
+            - 'traefik.http.routers.backend.priority=90'
+
+    frachtboerse:
+        image: ${FRACHTBOERSE_IMAGE_REPO:-localhost:5000/frachtboerse-repository}:${FRACHTBOERSE_IMAGE_TAG:-latest}
+        container_name: poc26-frachtboerse
+        restart: unless-stopped
+        depends_on:
+            - db
+        environment:
+            SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/frachtboerse
+            SPRING_DATASOURCE_USERNAME: frachtboerse
+            SPRING_DATASOURCE_PASSWORD: frachtboerse
+            HAUPTBACKEND_URL: http://backend:8080
+        networks:
+            - poc26-network
+        labels:
+            - 'traefik.enable=true'
+            - 'traefik.http.routers.frachtboerse.rule=PathPrefix(`/api/frachtboerse`)'
+            - 'traefik.http.routers.frachtboerse.entrypoints=web'
+            - 'traefik.http.services.frachtboerse.loadbalancer.server.port=8081'
+            - 'traefik.http.routers.frachtboerse.priority=100'
+
+    schiffsboerse:
+        image: ${SCHIFFSBOERSE_IMAGE_REPO:-localhost:5000/schiffsboerse-repository}:${SCHIFFSBOERSE_IMAGE_TAG:-latest}
+        container_name: poc26-schiffsboerse
+        restart: unless-stopped
+        depends_on:
+            - db
+            - backend
+        environment:
+            SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/schiffsboerse
+            SPRING_DATASOURCE_USERNAME: schiffsboerse
+            SPRING_DATASOURCE_PASSWORD: schiffsboerse
+            POC26_API_BASE_URL: http://backend:8080
+        networks:
+            - poc26-network
+        labels:
+            - 'traefik.enable=true'
+            - 'traefik.http.routers.schiffsboerse.rule=PathPrefix(`/api/schiffsangebote`) || PathPrefix(`/api/schiffskauf`)'
+            - 'traefik.http.routers.schiffsboerse.entrypoints=web'
+            - 'traefik.http.services.schiffsboerse.loadbalancer.server.port=8083'
+            - 'traefik.http.routers.schiffsboerse.priority=105'
+
+    frontend:
+        image: ${FRONTEND_IMAGE_REPO:-localhost:5000/frontend-repository}:${FRONTEND_IMAGE_TAG:-latest}
+        container_name: poc26-frontend
+        restart: unless-stopped
+        depends_on:
+            - backend
+        environment:
+            NODE_ENV: production
+            API_URL: http://backend:8080
+            NEXT_PUBLIC_API_URL: /
+            NEXT_PUBLIC_WS_URL: ws://localhost/ws
+        networks:
+            - poc26-network
+        labels:
+            - 'traefik.enable=true'
+            - 'traefik.http.routers.frontend.rule=PathPrefix(`/`)'
+            - 'traefik.http.routers.frontend.entrypoints=web'
+            - 'traefik.http.services.frontend.loadbalancer.server.port=3000'
+            - 'traefik.http.routers.frontend.priority=1'
+
+volumes:
+    postgres_data:
+
+networks:
+    poc26-network:
+        driver: bridge

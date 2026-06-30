@@ -1,0 +1,32 @@
+graph LR
+    %% Frontend
+    Next[Next.js]
+
+    subgraph "Microservices"
+        WS[Welt Service]
+        SB[Schiffsbörse]
+        FB[Frachtbörse]
+    end
+
+    %% Fachliche Abhängigkeiten
+    Next --> SB
+    Next --> FB
+    Next -- "Schiffe bewegen" --> WS
+
+    SB -- "Schiffskäufe/Verkäufe" --> WS
+    FB -- "Taler gutschreiben" --> WS
+    SB <--> FB
+
+    %% Beschreibungen (Inhalt der Services)
+    note_SB[<b>Schiffsbörse</b><br/>- Schiffsangebote<br/>- Schiffskäufe/Verkäufe]
+    note_FB[<b>Frachtbörse</b><br/>- Frachtaufträge generieren<br/>- Abrechnung der Aufträge]
+    note_WS[<b>Welt Service</b><br/>- Hafen verwaltung<br/>- Routen-Berechnung<br/>- Reederei Informationen<br/>- Schiffsdaten  ]
+
+    SB -.-> note_SB
+    FB -.-> note_FB
+    WS -.-> note_WS
+
+    %% Styling
+    style note_SB fill:#f9f9f9,stroke:#333,stroke-dasharray: 5 5
+    style note_FB fill:#f9f9f9,stroke:#333,stroke-dasharray: 5 5
+    style note_WS fill:#f9f9f9,stroke:#333,stroke-dasharray: 5 5

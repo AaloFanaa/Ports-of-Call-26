@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+
+:root {
+    --background: #ffffff;
+    --foreground: #171717;
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
+
+    --color-wood-900: #2c1810;
+    --color-wood-600: #5d4037;
+    --color-wood-500: #8b7355;
+    --color-wood-400: #cd853f;
+    --color-cream-50: #fffbf0;
+    --color-cream-100: #ffefdc;
+    --color-cream-150: #ffe9c7;
+    --color-cream-200: #f4e4bc;
+    --color-cream-250: #e8d4b8;
+    --color-status-success: #1b5e20;
+    --color-status-success-soft: #c8e6c9;
+    --color-status-success-strong: #0d3818;
+    --color-status-warning: #f57f17;
+    --color-status-warning-soft: #fff8e1;
+    --color-status-warning-strong: #e65100;
+    --color-status-info: #003d82;
+    --color-status-info-soft: #dbeafe;
+    --color-status-info-strong: #001a33;
+    --color-status-danger: #c62828;
+    --color-status-danger-soft: #ffebee;
+    --color-status-danger-strong: #7f1d1d;
+
+    --shadow-wood-inset: inset 0 2px 4px rgb(139 115 85 / 0.1);
+    --shadow-wood-inset-strong: inset 0 2px 4px rgb(139 115 85 / 0.15);
+    --shadow-elevation: 0 8px 16px rgb(0 0 0 / 0.2);
+
+    --animate-schiff-bewegen: schiff-bewegen linear;
+    --animate-kurs-setzen: kurs-setzen linear forwards;
+    --animate-kurs-folgen-normal: kurs-folgen-normal linear forwards;
+    --animate-kurs-folgen-reverse: kurs-folgen-reverse linear forwards;
+
+    @keyframes schiff-bewegen {
+        from {
+            offset-distance: 0%;
+            opacity: 0;
+        }
+
+        1%,
+        99% {
+            opacity: 1;
+        }
+
+        to {
+            offset-distance: 100%;
+            opacity: 0;
+        }
+    }
+
+    @keyframes kurs-setzen {
+        from {
+            stroke-dashoffset: 1;
+        }
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+
+    @keyframes kurs-folgen-normal {
+        from {
+            stroke-dashoffset: 0;
+        }
+        to {
+            stroke-dashoffset: -1;
+        }
+    }
+
+    @keyframes kurs-folgen-reverse {
+        from {
+            stroke-dashoffset: 0;
+        }
+        to {
+            stroke-dashoffset: 1;
+        }
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: #0a0a0a;
+        --foreground: #ededed;
+    }
+}
+
+/* Custom game UI utility classes */
+.game-panel-border {
+    border: 4px solid var(--color-wood-500);
+}
+
+.game-panel-bg {
+    background-color: var(--color-cream-50);
+}
+
+.game-panel-shadow {
+    box-shadow: var(--shadow-wood-inset), var(--shadow-elevation);
+}
+
+.game-gradient-bg {
+    background: linear-gradient(135deg, var(--color-cream-50) 0%, var(--color-cream-200) 100%);
+    box-shadow: var(--shadow-wood-inset-strong);
+}
+
+.game-text-primary {
+    color: var(--color-wood-900);
+}
+
+.game-text-secondary {
+    color: var(--color-wood-600);
+}
+
+.paper-texture {
+    background-image: repeating-linear-gradient(90deg, transparent, transparent 2px, rgb(0 0 0 / 0.02) 2px, rgb(0 0 0 / 0.02) 4px);
+}
+
+.lobby-backdrop {
+    background-image: url('/laurinland.svg');
+    background-position: center;
+    background-size: cover;
+    filter: brightness(0.4) sepia(0.3);
+}
+
+body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: Arial, Helvetica, sans-serif;
+    height: 100%;
+}
+
+#weltkarte {
+    width: 100%;
+    height: 100%;
+
+    #haefen > g {
+        cursor: pointer;
+
+        svg {
+            stroke: #eedebd; /* Light Cream from Map */
+            stroke-width: 2.5;
+            fill: none;
+            filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+            transition: all 0.2s ease-in-out;
+        }
+
+        .hafen-label {
+            fill: #eedebd;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: ui-sans-serif, system-ui, sans-serif;
+            pointer-events: none;
+            user-select: none;
+            text-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+            transition: all 0.2s ease-in-out;
+        }
+
+        &:hover {
+            svg {
+                stroke: #fca5a5 !important; /* Pastel Red on hover */
+                filter: drop-shadow(0 0 6px #fca5a5);
+                transform: scale(1.1);
+            }
+
+            .hafen-label {
+                fill: #fca5a5;
+            }
+        }
+    }
+
+    #routen use {
+        fill: none;
+        stroke: rgb(0, 0, 0);
+        pointer-events: none;
+        visibility: hidden;
+    }
+}

@@ -1,0 +1,57 @@
+http:
+    routers:
+        websocket-router:
+            rule: 'PathPrefix(`/ws`)'
+            service: backend-service
+            entryPoints:
+                - web
+            priority: 120
+
+        frachtboerse-router:
+            rule: 'PathPrefix(`/api/frachtboerse`)'
+            service: frachtboerse-service
+            entryPoints:
+                - web
+            priority: 110
+
+        schiffsboerse-router:
+            rule: 'PathPrefix(`/api/schiffsangebote`) || PathPrefix(`/api/schiffskauf`)'
+            service: schiffsboerse-service
+            entryPoints:
+                - web
+            priority: 105
+
+        backend-router:
+            rule: 'PathPrefix(`/api/spiel`) || PathPrefix(`/api/schiffe`) || PathPrefix(`/api/taler`) || PathPrefix(`/api/weltzustand`) || PathPrefix(`/v3/api-docs`) || PathPrefix(`/springwolf`)'
+            service: backend-service
+            entryPoints:
+                - web
+            priority: 100
+
+        frontend-router:
+            rule: 'PathPrefix(`/`)'
+            service: frontend-service
+            entryPoints:
+                - web
+            priority: 1
+
+    services:
+        backend-service:
+            loadBalancer:
+                servers:
+                    - url: 'http://host.docker.internal:8080'
+
+        frachtboerse-service:
+            loadBalancer:
+                servers:
+                    - url: 'http://host.docker.internal:8081'
+
+        schiffsboerse-service:
+            loadBalancer:
+                servers:
+                    - url: 'http://host.docker.internal:8083'
+
+        frontend-service:
+            loadBalancer:
+                servers:
+                    - url: 'http://host.docker.internal:3000'

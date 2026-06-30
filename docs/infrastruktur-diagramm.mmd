@@ -1,0 +1,39 @@
+graph TD
+    subgraph Internet [Internet]
+        User((Browser / Client))
+    end
+
+    subgraph Server [Server]
+        direction TB
+        Proxy[Traefik]
+        
+        subgraph Docker_Network [Docker]
+            UI[Next.js]
+            S3[Schiffsbörse]
+            S2[Frachtbörse]
+            S1[Welt Service]
+        end
+
+        subgraph DB_System [Postgres-System]
+            DB3[(DB Schiffsbörse)]
+            DB2[(DB Frachtbörse)]
+            DB1[(DB WeltService)]
+        end
+    end
+
+    %% Datenfluss
+    User --HTTP/80--> Proxy
+    Proxy --> UI
+    Proxy --> S3
+    Proxy --> S2
+    Proxy --> S1
+
+    %% Service zu DB Verbindungen
+    S3 --- DB3
+    S2 --- DB2
+    S1 --- DB1
+
+    %% Service zu Service Verbindungen
+    UI ---> S1
+    S1 ---> S2
+    S1 ---> S3

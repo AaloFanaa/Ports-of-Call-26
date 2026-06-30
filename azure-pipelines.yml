@@ -1,0 +1,97 @@
+trigger: none
+
+pool:
+    name: 'FH-Server'
+
+variables:
+    registryAddress: 'localhost:5000'
+    imageTag: '$(Build.BuildId)'
+
+stages:
+    - stage: BuildDeploy
+      displayName: 'Build, Push, Deploy'
+      jobs:
+          - job: BuildAndPush
+            displayName: 'Build and Push Service Images'
+            strategy:
+                matrix:
+                    Backend:
+                        serviceName: 'backend'
+                        repositoryName: 'backend-repository'
+                        dockerFilePath: 'backend/Dockerfile'
+                        buildContext: 'backend'
+                    Frontend:
+                        serviceName: 'frontend'
+                        repositoryName: 'frontend-repository'
+                        dockerFilePath: 'frontend/Dockerfile'
+                        buildContext: 'frontend'
+                    Frachtboerse:
+                        serviceName: 'frachtboerse'
+                        repositoryName: 'frachtboerse-repository'
+                        dockerFilePath: 'frachtboerse/Dockerfile'
+                        buildContext: 'frachtboerse'
+                    Schiffsboerse:
+                        serviceName: 'schiffsboerse'
+                        repositoryName: 'schiffsboerse-repository'
+                        dockerFilePath: 'schiffsboerse/Dockerfile'
+                        buildContext: 'schiffsboerse'
+            steps:
+                - task: Docker@2
+                  displayName: 'Build $(serviceName) image'
+                  inputs:
+                      command: 'build'
+                      addPipelineData: false
+                      repository: '$(registryAddress)/$(repositoryName)'
+                      Dockerfile: '$(dockerFilePath)'
+                      buildContext: '$(buildContext)'
+                      tags: |
+                          latest
+                          $(imageTag)
+
+                - task: Docker@2
+                  displayName: 'Push $(serviceName) image tags'
+                  inputs:
+                      command: 'push'
+                      addPipelineData: false
+                      repository: '$(registryAddress)/$(repositoryName)'
+                      tags: |
+                          latest
+                          $(imageTag)
+
+          - job: Deploy
+            displayName: 'Deploy compose with fresh image'
+            dependsOn: BuildAndPush
+            condition: succeeded()
+            steps:
+                - task: DockerCompose@1
+                  displayName: 'Pull images'
+                  inputs:
+                      dockerComposeFile: 'docker-compose.yml'
+                      projectName: 'poc26'
+                      action: 'Run a Docker Compose command'
+                      dockerComposeCommand: 'pull'
+                      dockerComposeFileArgs: |
+                          APP_IMAGE_REPO=$(registryAddress)/backend-repository
+                          APP_IMAGE_TAG=$(imageTag)
+                          FRACHTBOERSE_IMAGE_REPO=$(registryAddress)/frachtboerse-repository
+                          FRACHTBOERSE_IMAGE_TAG=$(imageTag)
+                          FRONTEND_IMAGE_REPO=$(registryAddress)/frontend-repository
+                          FRONTEND_IMAGE_TAG=$(imageTag)
+                          SCHIFFSBOERSE_IMAGE_REPO=$(registryAddress)/schiffsboerse-repository
+                          SCHIFFSBOERSE_IMAGE_TAG=$(imageTag)
+                - task: DockerCompose@1
+                  displayName: 'Run services'
+                  inputs:
+                      dockerComposeFile: 'docker-compose.yml'
+                      projectName: 'poc26'
+                      action: 'Run a Docker Compose command'
+                      dockerComposeCommand: 'up -d --remove-orphans'
+                      dockerComposeFileArgs: |
+                          APP_IMAGE_REPO=$(registryAddress)/backend-repository
+                          APP_IMAGE_TAG=$(imageTag)
+                          FRACHTBOERSE_IMAGE_REPO=$(registryAddress)/frachtboerse-repository
+                          FRACHTBOERSE_IMAGE_TAG=$(imageTag)
+                          FRONTEND_IMAGE_REPO=$(registryAddress)/frontend-repository
+                          FRONTEND_IMAGE_TAG=$(imageTag)
+                          SCHIFFSBOERSE_IMAGE_REPO=$(registryAddress)/schiffsboerse-repository
+                          SCHIFFSBOERSE_IMAGE_TAG=$(imageTag)

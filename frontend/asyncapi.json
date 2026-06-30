@@ -1,0 +1,97 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "PoC26",
+    "version": "1.0.0",
+    "x-generator": "springwolf"
+  },
+  "defaultContentType": "application/json",
+  "servers": {
+    "local": {
+      "host": "localhost:8080/ws",
+      "protocol": "ws"
+    }
+  },
+  "channels": {
+    "_lobby_ready": {
+      "address": "/lobby/ready",
+      "messages": {
+        "LobbyReadyRequest": {
+          "$ref": "#/components/messages/LobbyReadyRequest"
+        }
+      },
+      "bindings": {
+        "stomp": { }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "LobbyReadyRequest": {
+        "title": "LobbyReadyRequest",
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "reedereiNummer": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "examples": [
+          {
+            "ready": true,
+            "reedereiNummer": 0,
+            "sessionId": "string"
+          }
+        ]
+      },
+      "SpringStompDefaultHeaders": {
+        "title": "SpringStompDefaultHeaders",
+        "type": "object",
+        "properties": { },
+        "examples": [
+          { }
+        ]
+      }
+    },
+    "messages": {
+      "LobbyReadyRequest": {
+        "headers": {
+          "$ref": "#/components/schemas/SpringStompDefaultHeaders"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.0.0",
+          "schema": {
+            "$ref": "#/components/schemas/LobbyReadyRequest"
+          }
+        },
+        "name": "LobbyReadyRequest",
+        "title": "LobbyReadyRequest",
+        "bindings": {
+          "stomp": { }
+        }
+      }
+    }
+  },
+  "operations": {
+    "_lobby_ready_receive_handleReadyToggle": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/_lobby_ready"
+      },
+      "bindings": {
+        "stomp": { }
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/_lobby_ready/messages/LobbyReadyRequest"
+        }
+      ]
+    }
+  }
+}

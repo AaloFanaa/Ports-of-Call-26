@@ -1,0 +1,43 @@
+services:
+    traefik:
+        image: traefik:latest
+        container_name: poc26-traefik-dev
+        networks:
+            - poc26-network
+        ports:
+            - '80:80'
+            - '8082:8082'
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        command:
+            - '--log.level=DEBUG'
+            - '--api.dashboard=true'
+            - '--entrypoints.traefik.address=:8082'
+            - '--api.insecure=true'
+            - '--providers.file.filename=/etc/traefik/traefik-dynamic.yaml'
+            - '--entrypoints.web.address=:80'
+        volumes:
+            - './traefik-dynamic.yaml:/etc/traefik/traefik-dynamic.yaml:ro'
+
+    db:
+        image: postgres:16
+        container_name: poc26-postgres-dev
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: poc26
+            POSTGRES_USER: poc26
+            POSTGRES_PASSWORD: poc26
+        ports:
+            - '5432:5432'
+        volumes:
+            - postgres_data_dev:/var/lib/postgresql/data
+            - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+        networks:
+            - poc26-network
+
+volumes:
+    postgres_data_dev:
+
+networks:
+    poc26-network:
+        driver: bridge
